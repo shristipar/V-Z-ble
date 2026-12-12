@@ -114,9 +114,25 @@ Each category is a list of checks: `{ label, pts, got (0..1), advice }`. A categ
 
 Recommendations come from every unmet check, ranked by `(1 - got) * pts / categoryTotal * 100 * weight`.
 
+[SCORING.md](SCORING.md) has the full maths: every check's points and formula, the goal weights, a worked example and known quirks.
+
 ## Roadmap ideas
 
 - LinkedIn: let users upload their LinkedIn data export (Settings > Get a copy of your data) or a profile PDF and parse it, instead of the checklist.
 - YouTube: score channel activity (needs a YouTube Data API key on the server); for now it's a link.
 - Save audits over time to show progress.
 - GitHub GraphQL API (needs a token) for the full contribution calendar instead of the last ~300 public events.
+
+## Future scope: evaluating the scoring
+
+The points, targets and weights in [SCORING.md](SCORING.md) are hand-picked and haven't been tested. To find out whether the score ranks people the way it should:
+
+1. **Pick what the score should predict.** Start with expert judgement (hiring managers comparing profiles), and later add real outcomes users opt in to share: recruiter messages, interview callbacks, talk invites. Don't use anything the score already takes as an input, such as followers or reputation.
+2. **Run an expert-rating study.** Score 50–100 public engineer profiles, from empty to well known. Have 3–5 raters compare pairs ("based on their online presence, who would you rather interview for this role?") and turn the votes into a ranking with a Bradley–Terry model. Measure the Spearman correlation between V-Z-ble's score and that ranking, aiming for about 0.6 or higher, and compare it with how well the raters agree with each other, which is the best the score can reach. Repeat for each goal.
+3. **Refit the weights.** Fit a simple model (for example, logistic regression on the pairwise wins) from each check's `got` value. Drop checks with no effect, reweight the rest, keep the numbers round, and test on profiles held out from the fit.
+4. **Add automated sanity tests.** Move the scoring functions out of `index.html` into a module that tests can call, then check:
+   - anchors: an empty profile scores under 15, and a strong profile scores over 80
+   - monotonicity: improving any single input never lowers the score
+   - invariance: linking another matching profile doesn't lower Consistency
+   - spread: scores across the sample use most of the 0–100 range
+5. **Check that the advice works.** Track whether users who act on "What to do next" see better outcomes than users who don't.
